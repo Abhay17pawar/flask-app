@@ -1,20 +1,27 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>My Chat App</title>
-</head>
-<body>
-<h1>Create Room</h1>
-<h3>{{ message }}</h3>
-<form method="post">
-    <label>Room Name:</label>
-    <input type="text" name="room_name">
-    <br>
-    <label>Members:</label>
-    <input type="text" name="members">
-    <br>
-    <button type="submit">Submit</button>
-</form>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Create Room — FlaskChat{% endblock %}
+{% block body %}
+<div class="page-center">
+    <div class="card card-sm">
+        <h2>Create a Room</h2>
+        {% if message %}
+        <div class="alert alert-error">{{ message }}</div>
+        {% endif %}
+        <form method="POST">
+            <div class="form-group">
+                <label>Room Name</label>
+                <input type="text" name="room_name" placeholder="e.g. Design Team" required autofocus>
+            </div>
+            <div class="form-group">
+                <label>Invite Members</label>
+                <input type="text" name="members" placeholder="alice, bob, charlie">
+                <p style="font-size:0.78rem;color:var(--text-muted);margin-top:0.4rem;">Comma-separated usernames. You're added automatically.</p>
+            </div>
+            <button type="submit" class="btn btn-primary">Create Room</button>
+        </form>
+        <div style="margin-top:1rem;text-align:center;">
+            <a href="/" class="link" style="font-size:0.875rem;">← Back to rooms</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

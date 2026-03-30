@@ -1,7 +1,6 @@
-bson
 werkzeug
 flask
 flask-socketio
 eventlet
-pymongo
+PyMySQL
 flask-login

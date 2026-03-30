@@ -1,20 +1,27 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>My Chat App</title>
-</head>
-<body>
-<h1>Edit Room</h1>
-<h3>{{ message }}</h3>
-<form method="post">
-    <label>Room Name:</label>
-    <input type="text" name="room_name" value="{{ room.name }}">
-    <br>
-    <label>Members:</label>
-    <input type="text" name="members" value="{{ room_members_str }}">
-    <br>
-    <button type="submit">Submit</button>
-</form>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Edit Room — FlaskChat{% endblock %}
+{% block body %}
+<div class="page-center">
+    <div class="card card-sm">
+        <h2>Edit Room</h2>
+        {% if message %}
+        <div class="alert alert-success">{{ message }}</div>
+        {% endif %}
+        <form method="POST">
+            <div class="form-group">
+                <label>Room Name</label>
+                <input type="text" name="room_name" value="{{ room.name }}" required autofocus>
+            </div>
+            <div class="form-group">
+                <label>Members</label>
+                <input type="text" name="members" value="{{ room_members_str }}">
+                <p style="font-size:0.78rem;color:var(--text-muted);margin-top:0.4rem;">Comma-separated usernames. Remove a name to kick them.</p>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+        </form>
+        <div style="margin-top:1rem;text-align:center;">
+            <a href="/rooms/{{ room.id }}/" class="link" style="font-size:0.875rem;">← Back to room</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

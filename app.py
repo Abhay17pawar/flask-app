@@ -1,13 +1,13 @@
+import json
 from datetime import datetime
 
-from bson.json_util import dumps
 from flask import Flask, render_template, request, redirect, url_for
 from flask_login import LoginManager, login_user, login_required, logout_user, current_user
 from flask_socketio import SocketIO, join_room, leave_room
-from pymongo.errors import DuplicateKeyError
 
-from db import get_user, save_user, save_room, add_room_members, get_rooms_for_user, get_room, is_room_member, \
-    get_room_members, is_room_admin, update_room, remove_room_members, save_message, get_messages
+from db import (get_user, save_user, save_room, add_room_members, get_rooms_for_user,
+                get_room, is_room_member, get_room_members, is_room_admin, update_room,
+                remove_room_members, save_message, get_messages, init_db)
 
 app = Flask(__name__)
 app.secret_key = "sfdjkafnk"
@@ -20,7 +20,7 @@ login_manager.init_app(app)
 @app.route('/')
 def home():
     rooms = []
-    if current_user.is_authenticated():
+    if current_user.is_authenticated:
         rooms = get_rooms_for_user(current_user.username)
     return render_template("index.html", rooms=rooms)
 
@@ -57,7 +57,7 @@ def signup():
         try:
             save_user(username, email, password)
             return redirect(url_for('login'))
-        except DuplicateKeyError:
+        except Exception:
             message = "User already exists!"
     return render_template('signup.html', message=message)
 
@@ -93,7 +93,7 @@ def create_room():
 def edit_room(room_id):
     room = get_room(room_id)
     if room and is_room_admin(room_id, current_user.username):
-        existing_room_members = [member['_id']['username'] for member in get_room_members(room_id)]
+        existing_room_members = [member['username'] for member in get_room_members(room_id)]
         room_members_str = ",".join(existing_room_members)
         message = ''
         if request.method == 'POST':
@@ -110,7 +110,8 @@ def edit_room(room_id):
                 remove_room_members(room_id, members_to_remove)
             message = 'Room edited successfully'
             room_members_str = ",".join(new_members)
-        return render_template('edit_room.html', room=room, room_members_str=room_members_str, message=message)
+        return render_template('edit_room.html', room=room, room_members_str=room_members_str,
+                               message=message)
     else:
         return "Room not found", 404
 
@@ -122,8 +123,8 @@ def view_room(room_id):
     if room and is_room_member(room_id, current_user.username):
         room_members = get_room_members(room_id)
         messages = get_messages(room_id)
-        return render_template('view_room.html', username=current_user.username, room=room, room_members=room_members,
-                               messages=messages)
+        return render_template('view_room.html', username=current_user.username, room=room,
+                               room_members=room_members, messages=messages)
     else:
         return "Room not found", 404
 
@@ -135,16 +136,15 @@ def get_older_messages(room_id):
     if room and is_room_member(room_id, current_user.username):
         page = int(request.args.get('page', 0))
         messages = get_messages(room_id, page)
-        return dumps(messages)
+        return json.dumps(messages, default=str)
     else:
         return "Room not found", 404
 
 
 @socketio.on('send_message')
 def handle_send_message_event(data):
-    app.logger.info("{} has sent message to the room {}: {}".format(data['username'],
-                                                                    data['room'],
-                                                                    data['message']))
+    app.logger.info("{} has sent message to the room {}: {}".format(
+        data['username'], data['room'], data['message']))
     data['created_at'] = datetime.now().strftime("%d %b, %H:%M")
     save_message(data['room'], data['message'], data['username'])
     socketio.emit('receive_message', data, room=data['room'])
@@ -170,4 +170,5 @@ def load_user(username):
 
 
 if __name__ == '__main__':
+    init_db()
     socketio.run(app, debug=True)

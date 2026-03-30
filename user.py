@@ -8,16 +8,16 @@ class User:
         self.email = email
         self.password = password
 
-    @staticmethod
-    def is_authenticated():
+    @property
+    def is_authenticated(self):
         return True
 
-    @staticmethod
-    def is_active():
+    @property
+    def is_active(self):
         return True
 
-    @staticmethod
-    def is_anonymous():
+    @property
+    def is_anonymous(self):
         return False
 
     def get_id(self):

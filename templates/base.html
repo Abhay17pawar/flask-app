@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FlaskChat{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:        #0d0d1a;
+            --surface:   #16162a;
+            --surface2:  #1f1f38;
+            --border:    #2a2a4a;
+            --accent:    #7c3aed;
+            --accent2:   #a855f7;
+            --accent-glow: rgba(124,58,237,0.35);
+            --text:      #e2e2f0;
+            --text-muted:#8888aa;
+            --danger:    #ef4444;
+            --success:   #22c55e;
+            --radius:    14px;
+            --radius-sm: 8px;
+            --shadow:    0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* ── Nav ─────────────────────────────── */
+        nav {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+        }
+        .nav-brand {
+            font-size: 1.25rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-decoration: none;
+            letter-spacing: -0.5px;
+        }
+        .nav-links { display: flex; gap: 0.5rem; align-items: center; }
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            padding: 0.4rem 0.9rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: background 0.2s, color 0.2s;
+        }
+        .nav-links a:hover { background: var(--surface2); color: var(--text); }
+        .nav-links a.btn-nav {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: #fff;
+            -webkit-text-fill-color: #fff;
+        }
+        .nav-links a.btn-nav:hover { opacity: 0.9; }
+
+        /* ── Page wrapper ─────────────────────── */
+        .page { max-width: 960px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+        .page-center {
+            min-height: calc(100vh - 60px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.5rem;
+        }
+
+        /* ── Card ─────────────────────────────── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+        }
+        .card-sm { max-width: 420px; width: 100%; }
+
+        /* ── Form elements ────────────────────── */
+        .form-group { margin-bottom: 1.25rem; }
+        label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 0.5rem;
+        }
+        input[type="text"],
+        input[type="email"],
+        input[type="password"] {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            padding: 0.7rem 1rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        input::placeholder { color: var(--text-muted); }
+
+        /* ── Buttons ──────────────────────────── */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+        }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: #fff;
+            width: 100%;
+            justify-content: center;
+            box-shadow: 0 4px 14px var(--accent-glow);
+        }
+        .btn-ghost {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+        }
+        .btn-sm { padding: 0.45rem 1rem; font-size: 0.8rem; }
+
+        /* ── Alert / Message ──────────────────── */
+        .alert {
+            padding: 0.8rem 1rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.875rem;
+            margin-bottom: 1.25rem;
+        }
+        .alert-error { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
+        .alert-success { background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.3); color: #86efac; }
+
+        /* ── Headings ─────────────────────────── */
+        h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 0.25rem; }
+        h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 1.5rem; }
+        h3 { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; }
+        .subtitle { color: var(--text-muted); font-size: 0.875rem; margin-bottom: 2rem; }
+
+        /* ── Divider ──────────────────────────── */
+        .divider { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0; color: var(--text-muted); font-size: 0.8rem; }
+        .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+        /* ── Link ─────────────────────────────── */
+        a.link { color: var(--accent2); text-decoration: none; font-weight: 500; }
+        a.link:hover { text-decoration: underline; }
+
+        /* ── Scrollbar ────────────────────────── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+<nav>
+    <a href="/" class="nav-brand">💬 FlaskChat</a>
+    <div class="nav-links">
+        {% if current_user.is_authenticated %}
+            <span style="color:var(--text-muted);font-size:0.85rem;">Hi, <b style="color:var(--text)">{{ current_user.username }}</b></span>
+            <a href="/create-room/" class="btn-nav">+ New Room</a>
+            <a href="/logout/">Logout</a>
+        {% else %}
+            <a href="/login">Login</a>
+            <a href="/signup" class="btn-nav">Sign Up</a>
+        {% endif %}
+    </div>
+</nav>
+{% block body %}{% endblock %}
+</body>
+</html>

@@ -1,112 +1,348 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>My Chat App</title>
-</head>
-<body>
-<h1>Welcome to chat room: {{ room.name }}</h1>
+{% extends "base.html" %}
+{% block title %}{{ room.name }} — FlaskChat{% endblock %}
 
+{% block extra_head %}
+<style>
+.chat-layout {
+    display: flex;
+    height: calc(100vh - 60px);
+    overflow: hidden;
+}
 
-<button type="button" id="load_older_messages_btn">Load Older Messages</button>
-<div id="messages">
-    {% for message in messages %}
-        <div><b>{{ message.sender }}&nbsp;[{{ message.created_at }}]:&nbsp;</b> {{ message.text }}</div>
-    {% endfor %}
+/* ── Sidebar ─────────────────────────────── */
+.sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem 1rem;
+    overflow-y: auto;
+}
+.sidebar-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+    padding: 0 0.25rem;
+}
+.member-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.45rem 0.5rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+.member-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+}
+.member-name { font-weight: 500; color: var(--text); }
+.member-you { font-size: 0.7rem; color: var(--accent2); margin-left: auto; }
+
+.sidebar-actions {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+}
+.sidebar-link {
+    display: block;
+    padding: 0.45rem 0.5rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: background 0.2s, color 0.2s;
+}
+.sidebar-link:hover { background: var(--surface2); color: var(--text); }
+
+/* ── Chat area ───────────────────────────── */
+.chat-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+}
+.chat-header {
+    padding: 1rem 1.5rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+.chat-header-info h3 { margin: 0; font-size: 1rem; }
+.chat-header-info span { font-size: 0.78rem; color: var(--text-muted); }
+.chat-header-actions { display: flex; gap: 0.5rem; }
+
+#messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+/* ── Message bubbles ─────────────────────── */
+.msg {
+    display: flex;
+    flex-direction: column;
+    max-width: 70%;
+    animation: fadeIn 0.2s ease;
+}
+.msg.me { align-self: flex-end; align-items: flex-end; }
+.msg.other { align-self: flex-start; align-items: flex-start; }
+
+.msg-meta {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+    padding: 0 4px;
+}
+.msg-bubble {
+    padding: 0.6rem 0.9rem;
+    border-radius: 16px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    word-break: break-word;
+}
+.msg.me .msg-bubble {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    border-bottom-right-radius: 4px;
+}
+.msg.other .msg-bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+}
+
+/* ── System messages ─────────────────────── */
+.msg-system {
+    align-self: center;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    background: var(--surface2);
+    border-radius: 99px;
+    padding: 0.25rem 0.85rem;
+    animation: fadeIn 0.2s ease;
+}
+
+/* ── Load older btn ──────────────────────── */
+#load_older_messages_btn {
+    align-self: center;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 0.35rem 1rem;
+    border-radius: 99px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+    margin-bottom: 0.5rem;
+}
+#load_older_messages_btn:hover { background: var(--surface); color: var(--text); }
+
+/* ── Input bar ───────────────────────────── */
+.chat-input-bar {
+    padding: 1rem 1.5rem;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+}
+.chat-input-wrap {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 0.45rem 0.6rem 0.45rem 1.25rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.chat-input-wrap:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+}
+#message_input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+}
+#message_input::placeholder { color: var(--text-muted); }
+#send_btn {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s, transform 0.15s;
+    flex-shrink: 0;
+}
+#send_btn:hover { opacity: 0.9; transform: scale(1.05); }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="chat-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-title">Members ({{ room_members|length }})</div>
+        {% for member in room_members %}
+        <div class="member-item">
+            <div class="member-avatar">{{ member.username[0]|upper }}</div>
+            <span class="member-name">{{ member.username }}</span>
+            {% if member.username == username %}<span class="member-you">you</span>{% endif %}
+        </div>
+        {% endfor %}
+        <div class="sidebar-actions">
+            <a href="/" class="sidebar-link">← Home</a>
+            <a href="/rooms/{{ room.id }}/edit" class="sidebar-link">✏️ Edit Room</a>
+        </div>
+    </aside>
+
+    <!-- Chat -->
+    <main class="chat-main">
+        <div class="chat-header">
+            <div class="chat-header-info">
+                <h3>{{ room.name }}</h3>
+                <span>{{ room_members|length }} member{{ 's' if room_members|length != 1 }}</span>
+            </div>
+        </div>
+
+        <div id="messages">
+            <button type="button" id="load_older_messages_btn">Load older messages</button>
+            {% for message in messages %}
+            <div class="msg {{ 'me' if message.sender == username else 'other' }}">
+                {% if message.sender != username %}
+                <div class="msg-meta">{{ message.sender }} · {{ message.created_at }}</div>
+                {% else %}
+                <div class="msg-meta">{{ message.created_at }}</div>
+                {% endif %}
+                <div class="msg-bubble">{{ message.text }}</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="chat-input-bar">
+            <form id="message_input_form">
+                <div class="chat-input-wrap">
+                    <input type="text" id="message_input" placeholder="Message {{ room.name }}…" autocomplete="off">
+                    <button type="submit" id="send_btn">➤</button>
+                </div>
+            </form>
+        </div>
+    </main>
 </div>
 
-<form id="message_input_form">
-    <input type="text" id="message_input" placeholder="Enter your message here">
-    <button type="submit">Send</button>
-</form>
-
-<h3>Members</h3>
-<ul>
-    {% for member in room_members %}
-        <li>{{ member._id.username }}</li>
-    {% endfor %}
-</ul>
-
-
-</body>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/2.3.0/socket.io.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
 <script>
+    const ME = "{{ username }}";
+    const ROOM = "{{ room.id }}";
+
     const socket = io.connect("http://127.0.0.1:5000");
+    const messagesDiv = document.getElementById('messages');
 
-    socket.on('connect', function () {
-        socket.emit('join_room', {
-            username: "{{ username }}",
-            room: "{{ room._id }}"
-        });
-
-        let message_input = document.getElementById('message_input');
-
-        document.getElementById('message_input_form').onsubmit = function (e) {
-            e.preventDefault();
-            let message = message_input.value.trim();
-            if (message.length) {
-                socket.emit('send_message', {
-                    username: "{{ username }}",
-                    room: "{{ room._id }}",
-                    message: message
-                })
-            }
-            message_input.value = '';
-            message_input.focus();
-        }
-    });
-
-    let page = 0;
-
-    document.getElementById("load_older_messages_btn").onclick = (e) => {
-        page += 1;
-        fetch("/rooms/{{ room._id }}/messages?page=" + page, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json'
-            }
-        }).then(response => {
-            response.json().then(messages => {
-                messages.reverse().forEach(message => prepend_message(message.text, message.sender, message.created_at));
-            })
-        })
-    };
-
-    function prepend_message(message, username, created_at) {
-        const newNode = document.createElement('div');
-        newNode.innerHTML = `<b>${username}&nbsp;[${created_at}]:&nbsp;</b> ${message}`;
-        const messages_div = document.getElementById('messages');
-        messages_div.insertBefore(newNode, messages_div.firstChild);
+    function scrollBottom() {
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    window.onbeforeunload = function () {
-        socket.emit('leave_room', {
-            username: "{{ username }}",
-            room: "{{ room._id }}"
-        })
+    function appendMessage(text, sender, created_at) {
+        const isMe = sender === ME;
+        const wrap = document.createElement('div');
+        wrap.className = 'msg ' + (isMe ? 'me' : 'other');
+        wrap.innerHTML = `
+            <div class="msg-meta">${isMe ? created_at : sender + ' · ' + created_at}</div>
+            <div class="msg-bubble">${text}</div>`;
+        messagesDiv.appendChild(wrap);
+        scrollBottom();
+    }
+
+    function prependMessage(text, sender, created_at) {
+        const isMe = sender === ME;
+        const wrap = document.createElement('div');
+        wrap.className = 'msg ' + (isMe ? 'me' : 'other');
+        wrap.innerHTML = `
+            <div class="msg-meta">${isMe ? created_at : sender + ' · ' + created_at}</div>
+            <div class="msg-bubble">${text}</div>`;
+        const btn = document.getElementById('load_older_messages_btn');
+        messagesDiv.insertBefore(wrap, btn.nextSibling);
+    }
+
+    function systemMsg(html) {
+        const el = document.createElement('div');
+        el.className = 'msg-system';
+        el.textContent = html;
+        messagesDiv.appendChild(el);
+        scrollBottom();
+    }
+
+    socket.on('connect', function() {
+        socket.emit('join_room', { username: ME, room: ROOM });
+        scrollBottom();
+    });
+
+    document.getElementById('message_input_form').onsubmit = function(e) {
+        e.preventDefault();
+        const input = document.getElementById('message_input');
+        const msg = input.value.trim();
+        if (!msg) return;
+        socket.emit('send_message', { username: ME, room: ROOM, message: msg });
+        input.value = '';
+        input.focus();
     };
 
-    socket.on('receive_message', function (data) {
-        console.log(data);
-        const newNode = document.createElement('div');
-        newNode.innerHTML = `<b>${data.username}&nbsp;[${data.created_at}]:&nbsp;</b> ${data.message}`;
-        document.getElementById('messages').appendChild(newNode);
+    let page = 0;
+    document.getElementById('load_older_messages_btn').onclick = () => {
+        page += 1;
+        fetch('/rooms/' + ROOM + '/messages?page=' + page)
+            .then(r => r.json())
+            .then(msgs => msgs.reverse().forEach(m => prependMessage(m.text, m.sender, m.created_at)));
+    };
+
+    socket.on('receive_message', data => appendMessage(data.message, data.username, data.created_at));
+
+    socket.on('join_room_announcement', data => {
+        if (data.username !== ME) systemMsg(data.username + ' joined the room');
     });
 
-    socket.on('join_room_announcement', function (data) {
-        console.log(data);
-        if (data.username !== "{{ username }}") {
-            const newNode = document.createElement('div');
-            newNode.innerHTML = `<b>${data.username}</b> has joined the room`;
-            document.getElementById('messages').appendChild(newNode);
-        }
-    });
+    socket.on('leave_room_announcement', data => systemMsg(data.username + ' left the room'));
 
-    socket.on('leave_room_announcement', function (data) {
-        console.log(data);
-        const newNode = document.createElement('div');
-        newNode.innerHTML = `<b>${data.username}</b> has left the room`;
-        document.getElementById('messages').appendChild(newNode);
-    });
+    window.onbeforeunload = () => socket.emit('leave_room', { username: ME, room: ROOM });
 </script>
-</html>
+{% endblock %}
